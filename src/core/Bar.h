@@ -47,24 +47,12 @@ namespace tb
 
 inline constexpr wchar_t kBarCard = 0x1E;
 inline constexpr wchar_t kBarField = 0x1F;
-inline constexpr int kBarVersion = 14;
+inline constexpr int kBarVersion = 15;
 
-// The game's view in pixels, as the engine has it (DAOLib's
-// dao::world::ScreenSize, the window's client area). The movie lays the bar
-// out by it, and again when it changes (issue 118): its stage is scaled to
-// the view, and the bar is kept at its own size in pixels whatever the
-// resolution (issue 107).
-struct ViewPixels
-{
-    int width = 0;
-    int height = 0;
-};
-
-// The portraits, the row and the view's size come from the game's side, the
-// rest from the machine.
-[[nodiscard]] std::wstring EncodeBar(const TurnView &view, const PortraitBook &portraits, const BarSpan &row,
-                                     const ViewPixels &screen);
-// With no portraits, the row at the list's beginning, and no view's size.
+// The portraits and the row come from the game's side, the rest from the
+// machine.
+[[nodiscard]] std::wstring EncodeBar(const TurnView &view, const PortraitBook &portraits, const BarSpan &row);
+// With no portraits, and the row at the list's beginning.
 [[nodiscard]] std::wstring EncodeBar(const TurnView &view);
 
 } // namespace tb

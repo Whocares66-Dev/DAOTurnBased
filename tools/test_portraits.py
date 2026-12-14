@@ -40,28 +40,16 @@ def options(**given: object) -> argparse.Namespace:
 
 
 class Frame(unittest.TestCase):
-    def test_the_raw_render_is_where_it_was_measured_in_play(self) -> None:
-        # 2026-10-04, a 1600 x 1000 frame: the square from about (529, 292) to (709, 470).
-        box = portraits.raw_box(1600, 1000)
-        for got, measured in zip(box, (529, 292, 709, 470)):
-            self.assertLessEqual(abs(got - measured), 2)
-
-    def test_it_follows_the_frame_as_the_stage_is_laid_over_it(self) -> None:
-        # The stage's own size: the movie's points as they are.
-        self.assertEqual(portraits.raw_box(1280, 720, inset=0), (422, 192, 568, 338))
-        # Half as big again, and a wider frame: the stage is centred in it.
-        self.assertEqual(portraits.raw_box(1920, 1080, inset=0), (633, 288, 852, 507))
-        self.assertEqual(portraits.raw_box(2560, 1080, inset=0), (953, 288, 1172, 507))
-        # A square, to a pixel, whatever the frame.
-        left, top, right, bottom = portraits.raw_box(1600, 1000)
-        self.assertLessEqual(abs((right - left) - (bottom - top)), 1)
-        self.assertGreater(right - left, 170)
+    def test_the_raw_render_is_the_movies_points_as_pixels(self) -> None:
+        # The stage is the game's own, noScale from the view's top left (issue
+        # 129): the square beside the big medallion, 146 pixels whatever the frame.
+        self.assertEqual(portraits.raw_box(inset=0), (422, 192, 568, 338))
+        left, top, right, bottom = portraits.raw_box()
+        self.assertEqual((right - left, bottom - top), (142, 142))
 
     def test_the_movies_own_numbers_are_the_tools(self) -> None:
         source = MOVIE.read_text(encoding="utf-8")
         for name in (
-            "STAGE_W",
-            "STAGE_H",
             "SHOW_X",
             "SHOW_Y",
             "SHOW_PAD",
@@ -897,7 +885,7 @@ class Pictures(unittest.TestCase):
     def test_the_cell_is_the_raw_renders_square_of_the_frame(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             frame = portraits.Image.new("RGB", (1600, 1000), (10, 10, 10))
-            box = portraits.raw_box(1600, 1000)
+            box = portraits.raw_box()
             frame.paste((200, 40, 40), box)
             file = Path(folder) / "frame.png"
             frame.save(file)

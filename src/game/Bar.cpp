@@ -15,7 +15,6 @@
 #include "dao/Objects.h"
 #include "dao/Portraits.h"
 #include "dao/Resources.h"
-#include "dao/World.h"
 #include "dao/core/GdaHash.h"
 #include "dao/generated/ScriptApi.h"
 
@@ -369,15 +368,7 @@ void BarLink::Publish(const TurnView &view)
         card.pendingName = known->second.name;
     }
     fightShown_.store(view.active);
-    // The view's size, by which the movie lays the bar out (issue 118): the
-    // engine's own word, read with each view, so that a window resized or a
-    // device reset reaches the bar as new numbers.
-    ViewPixels screen;
-    if (const std::optional<dao::world::ViewSize> size = dao::world::ScreenSize())
-    {
-        screen = {.width = size->width, .height = size->height};
-    }
-    std::wstring encoded = EncodeBar(shown, portraits_, row_, screen);
+    std::wstring encoded = EncodeBar(shown, portraits_, row_);
     const std::lock_guard lock(mutex_);
     encoded_ = std::move(encoded);
 }

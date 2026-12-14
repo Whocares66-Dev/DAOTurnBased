@@ -337,10 +337,9 @@ def addon_templates(game: Path, addon: str) -> list[str]:
 
 
 # Where the bar's movie puts the picture it shows large, in its own stage's
-# points (ui/turnorder/frame_1/DoAction.as: the stage, and drawShow's
-# SHOW_*; tools/test_portraits.py holds these equal to the movie's). The raw
-# render is the square beside the big medallion.
-STAGE_W, STAGE_H = 1280, 720
+# points (ui/turnorder/frame_1/DoAction.as: drawShow's SHOW_*;
+# tools/test_portraits.py holds these equal to the movie's). The raw render
+# is the square beside the big medallion.
 SHOW_X, SHOW_Y = 150, 176
 SHOW_PAD = 16
 SHOW_BIG = 240
@@ -352,25 +351,20 @@ COLUMNS = 6
 CAPTION = 44  # under each cell, three lines
 
 
-def raw_box(width: int, height: int, inset: int = 2) -> tuple[int, int, int, int]:
+def raw_box(inset: int = 2) -> tuple[int, int, int, int]:
     """The raw render's square in a frame of the game's, as (left, top, right, bottom).
 
-    The movie's stage is laid over the game's view whole and centred
-    (Stage.scaleMode showAll), so a stage point is a pixel by one scale and an
-    offset. `inset` keeps the gold line round the square out. In a 1600 x 1000
-    frame this is the square from (529, 292) to (709, 470), as measured in
-    play (2026-10-04).
+    The movie's stage is the game's own (Stage.scaleMode noScale, aligned top
+    left, issue 129): a stage point is a pixel of the view from its top left
+    corner, whatever the frame's size, with the interface not scaled (no
+    Interface Upscaler in the copy the tool drives). `inset` keeps the gold
+    line round the square out. Until issue 129 the stage was laid over the view
+    by showAll, and in a 1600 x 1000 frame the square was from (529, 292) to
+    (709, 470), as measured in play (2026-10-04).
     """
-    scale = min(width / STAGE_W, height / STAGE_H)
-    left = (width - STAGE_W * scale) / 2 + (SHOW_X + 2 * SHOW_PAD + SHOW_BIG) * scale
-    top = (height - STAGE_H * scale) / 2 + (SHOW_Y + SHOW_PAD) * scale
-    side = SHOW_RAW * scale
-    return (
-        round(left) + inset,
-        round(top) + inset,
-        round(left + side) - inset,
-        round(top + side) - inset,
-    )
+    left = SHOW_X + 2 * SHOW_PAD + SHOW_BIG
+    top = SHOW_Y + SHOW_PAD
+    return (left + inset, top + inset, left + SHOW_RAW - inset, top + SHOW_RAW - inset)
 
 
 def camera_arguments(options: argparse.Namespace) -> dict:
@@ -629,7 +623,7 @@ def grid(start: float, step: float, count: int) -> list[float]:
 def cell_of(file: str | Path) -> tuple[object, object]:
     """The raw render's part of a frame of the game's: as it is, and as a sheet's cell."""
     with Image.open(file) as frame:
-        crop = frame.crop(raw_box(*frame.size)).convert("RGB")
+        crop = frame.crop(raw_box()).convert("RGB")
     return crop, crop.resize((CELL, CELL))
 
 

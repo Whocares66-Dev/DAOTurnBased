@@ -19,7 +19,7 @@
 // Outside the game there is no plugin to ask, and it draws a sample fight,
 // so the look can be checked in any Flash player.
 
-var BAR_VERSION = 14;
+var BAR_VERSION = 15;
 var CARD = String.fromCharCode(30);
 var FIELD = String.fromCharCode(31);
 
@@ -101,8 +101,9 @@ var TOP = 14;
 // native ui doesn't? we should size it the way it looked during testing and keep it
 // that way"). So the bar is held at the size it was laid out and looked at, 1.25
 // pixels a stage unit (a 1600 x 1000 view), its top 50 pixels under the view's, as
-// it was there; on a view narrower than that it is as small as showAll makes it,
-// which is what fits beside the minimap.
+// it was there; on a view narrower than 1600 it is as small as a 1280-unit stage
+// across the view makes it, which is what fits beside the minimap. These are units
+// of the game's interface (measureView): a pixel each unless the interface is scaled.
 var LOOK = 1.25;
 var BAR_PIXELS = 50;
 // How much of End's and Delay's art shows, of the height it is drawn in: a lip, the
@@ -119,9 +120,8 @@ var MINIMAP_PIXELS = 200;
 var barTop = 0;    // the bar's top on the stage, as the view was last measured (measureView)
 var barScale = 1;  // and its size against the stage's own
 var barRight = 0;  // and how far right it may reach on the stage
-var viewRight = STAGE_W;  // the view's right edge and its foot, on the stage
-var viewBottom = STAGE_H;
-var viewPixel = 1;        // and a pixel of the view, in stage units
+var viewRight = 0;   // the view's right edge and its foot, on the stage
+var viewBottom = 0;
 // The current card, the size of the party bar's portraits, selector and all
 // (the user): in play their arcs measure 59 px against a card's 41 at 100,
 // so the frame 72 against 50 (play test 5's capture, 2026-09-30).
@@ -254,6 +254,7 @@ var inGame = flash.external.ExternalInterface.available && _root.sample != "1" &
              _root.sample != "more";
 var lastView = null;
 var lastCards = null;
+var stageSize = "";  // the view in the interface's units as draw last saw it
 var ticks = 0;
 // After a click on an arrow: the view is asked for every frame for a few,
 // not at the next third of a second, so the row moves under the hand. The
@@ -346,10 +347,6 @@ function sampleView()
     // What the caption says for a while of an action given back (version 10;
     // the parameter notice=1): a spell at a target behind a shut door.
     head.push(_root.notice == "1" ? "A door is in the way: Morrigan's ability is given back" : "");
-    // The view's size in pixels (version 14): Ruffle's, which tools/snapshot.ps1
-    // gives as width and height, or the stage's.
-    head.push(Number(_root.width) > 0 ? Number(_root.width) : STAGE_W,
-              Number(_root.height) > 0 ? Number(_root.height) : STAGE_H);
     var text = head.join(FIELD);
     for (var i = 0; i < cards.length; i++)
     {
@@ -396,7 +393,7 @@ function parse(text)
             time: head[8], turn: head[9], paid: Number(head[10]), delay: Number(head[11]),
             rolled: Number(head[12]), paused: head[13] == "1", before: before, shown: shown,
             after: Number(head[16]), notice: head[17] == undefined ? "" : head[17],
-            width: Number(head[18]), height: Number(head[19]), cards: cards,
+            cards: cards,
             row: cards.slice(before, before + shown),
             rowText: records.slice(1 + before, 1 + before + shown).join(CARD)};
 }
@@ -1060,37 +1057,44 @@ function drawArrow(bar, later, x, count)
     };
 }
 
+// The stage as the game's own movies have it (issue 129): noScale, so that a stage
+// unit is a unit of the game's interface, a pixel of the view unless the engine's
+// viewport scales the interface, and the view's top left at the stage's (0, 0). The
+// engine sets noScale on every movie's view as it lays it out (dev/GUI.md in DAOLib,
+// 0x005111B0), and its viewport's Scale is what Interface Upscaler (Nexus 7128, a
+// DAOLib plugin) sets to make the interface larger: the game's movies and this one
+// then grow alike. Until then the movie was showAll and held the bar at its size in
+// pixels from the view's size the plugin sent (issues 107 and 118), and an
+// interface made larger left the bar at its old size.
+function stageAsTheGames()
+{
+    Stage.scaleMode = "noScale";
+    Stage.align = "TL";
+}
+
 // The cards, the dividers and the button, laid out left to right and
-// centred on the stage.
-// By the game's view in pixels as the engine has it, which comes with the bar's view
-// (version 14, issue 118). The stage is laid over the view whole and centred
-// (showAll), at the scale that fits it, as the preview places its points
-// (drawPreview); where the view is taller than 16:9 its top is above the stage's.
-// Until issue 118 the movie measured the view itself: Stage.height in showAll, the
-// view's height in stage units, then in noScale, its height in pixels, the scale
-// being their ratio. With the stage found at noScale both were pixels, and on a
-// 5120 x 2160 monitor the bar was drawn three times its size and 670 units above the
-// top of the view, with its caption, while the path's label, scaled by the same
-// number, stood three times its size at the cursor (a player's report on Nexus).
-function measureView(width, height)
+// centred on the view, by the view's size in the interface's units (Stage.width
+// and Stage.height under noScale). Read at every build, which a new size brings
+// (draw). Until issue 118 the movie read Stage.height under showAll and again under
+// noScale, the scale being their ratio; with the stage found at noScale both were
+// pixels, and on a 5120 x 2160 monitor the bar was drawn three times its size and
+// 670 units above the top of the view. Under noScale alone there is one reading.
+function measureView()
 {
     // The scale mode this lays out for, whatever had left it otherwise.
-    Stage.scaleMode = "showAll";
-    var shown = Math.min(width / STAGE_W, height / STAGE_H);
-    var units = height / shown;
-    barScale = Math.min(LOOK, width / STAGE_W) / shown;
-    barTop = (STAGE_H - units) / 2 + BAR_PIXELS / shown;
-    barRight = STAGE_W / 2 + (width / 2 - MINIMAP_PIXELS) / shown;
-    viewPixel = 1 / shown;
-    viewRight = STAGE_W / 2 + width / 2 / shown;
-    viewBottom = (STAGE_H + units) / 2;
+    stageAsTheGames();
+    viewRight = Stage.width;
+    viewBottom = Stage.height;
+    barScale = Math.min(LOOK, viewRight / STAGE_W);
+    barTop = BAR_PIXELS;
+    barRight = viewRight - MINIMAP_PIXELS;
 }
 
 function build(state)
 {
     // At every build, which a new size of the view brings (draw): a window resized or
     // a mode changed in a fight lays the bar out again.
-    measureView(state.width, state.height);
+    measureView();
     // A card taken from under the pointer has no roll-out: its name stayed
     // in the caption through a whole turn (play test 30).
     _root.hovered = "";
@@ -1179,7 +1183,7 @@ function build(state)
     // And left of the minimap by where End and Delay stand, on a turn that shows
     // them or not, so that the row keeps its place from turn to turn.
     var reach = width + (scrolls ? ARROW_GAP + ARROW_W + ARROW_CLEAR : 2 * GAP + 10) + END_W;
-    bar._x = Math.round(Math.min((STAGE_W - width * barScale) / 2, barRight - reach * barScale));
+    bar._x = Math.round(Math.min((viewRight - width * barScale) / 2, barRight - reach * barScale));
     bar._y = Math.round(barTop);
     // Behind the medallions alone, a translucent black panel, square with
     // rounded corners and edges that fade out (the user: no tapering ends,
@@ -1586,11 +1590,13 @@ function drawBackdrop()
 function draw(view)
 {
     drawBackdrop();
-    if (view == lastView)
+    var size = Stage.width + "x" + Stage.height;
+    if (view == lastView && size == stageSize)
     {
         return;
     }
     lastView = view;
+    stageSize = size;
     var state = view == "" ? null : parse(view);
     if (state == null || state.version != BAR_VERSION || !state.active)
     {
@@ -1609,19 +1615,14 @@ function draw(view)
         }
         return;
     }
-    // Laid out by the view's size, which the engine has whenever it draws the
-    // world: until it is said, nothing to lay out by.
-    if (!(state.width > 0 && state.height > 0))
-    {
-        return;
-    }
     // Rebuilt when the row's cards change, or whose turn it is, or whether
     // Delay is to be had (it goes as soon as anything of the turn is spent),
-    // or which arrows there are and what they count, or the view's size. Not
+    // or which arrows there are and what they count, or the view's size in the
+    // interface's units (a window resized, or the interface scaled). Not
     // for a card the row does not show: every turn to come is in the string,
     // and a blow on one out of sight would load the row's portraits again.
     var cards = state.rowText + (state.playerTurn ? "+" : "-") + state.delay + state.round + "<" + state.before +
-                ">" + state.after + "@" + state.width + "x" + state.height;
+                ">" + state.after + "@" + stageSize;
     if (cards != lastCards)
     {
         lastCards = cards;
@@ -1639,19 +1640,15 @@ function draw(view)
 // out and where the path ends, and its length over the end. The plugin gives
 // the path's points where they are on the screen (TB_GetPreview, one string:
 // src/core/Preview.h), in pixels of the game's view, and the view's size
-// with them: the stage is laid over the view whole and centred (showAll),
-// so a pixel is a stage point by one scale and an offset (seen so in play).
+// with them: the view's top left is the stage's (stageAsTheGames), so a pixel
+// is a stage point by one scale, the interface's units a pixel.
 // Asked every frame, since the points move with the camera.
 var PREVIEW_VERSION = 5;
 // The stage as tools/movie.py makes it (tools/test_movie.py holds the two
-// equal). Not Stage.width and Stage.height: in the game Stage.height is the
-// view's height in stage units, not the stage's (800 for a 1600 x 1000 view,
-// where the stage is 720), and by it the line was drawn 49 pixels low at
-// every point (the fifteenth play test, 2026-10-01). The bar, by its cards'
-// place in the same picture, lies where showAll puts this stage: scaled by
-// one number, centred.
+// equal): the bar is laid out on it, and a view narrower than it in the
+// interface's units makes the bar smaller (measureView). Under noScale the
+// view is Stage.width by Stage.height, not this.
 var STAGE_W = 1280;
-var STAGE_H = 720;
 var lastPreview = null;
 
 // For a player with no game behind it: a walk round a corner, a third of it
@@ -1661,7 +1658,7 @@ function samplePreview()
     // Too far, which shows the most: in reach the line ends in the game's
     // own marker, which is the world's and not this movie's to draw.
     // And what the order would cost of the bar, and that it fits.
-    var head = [PREVIEW_VERSION, STAGE_W, STAGE_H, 2, "13.6", "6.5", 1, "1.9", 0, 513].join(FIELD);
+    var head = [PREVIEW_VERSION, Stage.width, Stage.height, 2, "13.6", "6.5", 1, "1.9", 0, 513].join(FIELD);
     var reach = [300, 262, 470, 250, 560, 214, 640, 200].join(FIELD);
     var beyond = [640, 200, 720, 186, 800, 204, 900, 196].join(FIELD);
     return head + CARD + reach + CARD + beyond + CARD + sampleRing(640, 200, 15).join(FIELD) + CARD +
@@ -1692,7 +1689,7 @@ function askPreview()
 }
 
 // A record's numbers as stage points.
-function previewPoints(record, scale, offsetX, offsetY)
+function previewPoints(record, unit)
 {
     var points = [];
     if (record == undefined || record.length == 0)
@@ -1702,7 +1699,7 @@ function previewPoints(record, scale, offsetX, offsetY)
     var f = record.split(FIELD);
     for (var i = 0; i + 1 < f.length; i += 2)
     {
-        points.push({x: (Number(f[i]) - offsetX) / scale, y: (Number(f[i + 1]) - offsetY) / scale});
+        points.push({x: Number(f[i]) * unit, y: Number(f[i + 1]) * unit});
     }
     return points;
 }
@@ -1879,7 +1876,6 @@ function drawPreview(text)
     var records = text.split(CARD);
     var head = records[0].split(FIELD);
     var viewW = Number(head[1]);
-    var viewH = Number(head[2]);
     // What the order under the cursor would cost of the bar of time, shown
     // on the bar (drawTime) and said in the caption.
     var cost = Number(head[0]) == PREVIEW_VERSION && Number(head[7]) > 0 ? Number(head[7]) : 0;
@@ -1898,20 +1894,19 @@ function drawPreview(text)
             caption();
         }
     }
-    if (Number(head[0]) != PREVIEW_VERSION || head[3] == "0" || head[3] == undefined || !(viewW > 0) ||
-        !(viewH > 0))
+    if (Number(head[0]) != PREVIEW_VERSION || head[3] == "0" || head[3] == undefined || !(viewW > 0))
     {
         return;
     }
-    var scale = Math.min(viewW / STAGE_W, viewH / STAGE_H);
-    var offsetX = (viewW - STAGE_W * scale) / 2;
-    var offsetY = (viewH - STAGE_H * scale) / 2;
-    var reach = previewPoints(records[1], scale, offsetX, offsetY);
-    var beyond = previewPoints(records[2], scale, offsetX, offsetY);
+    // The view's top left is the stage's (stageAsTheGames), and a pixel is the
+    // view's width in the interface's units over its width in pixels.
+    var unit = Stage.width / viewW;
+    var reach = previewPoints(records[1], unit);
+    var beyond = previewPoints(records[2], unit);
     // The rings lie on the ground, as the game's own selection ring does:
     // the plugin gives each as its points on the screen.
-    var stopRing = previewPoints(records[3], scale, offsetX, offsetY);
-    var endRing = previewPoints(records[4], scale, offsetX, offsetY);
+    var stopRing = previewPoints(records[3], unit);
+    var endRing = previewPoints(records[4], unit);
     var tooFar = head[3] == "2";
     var end = beyond.length > 0 ? beyond[beyond.length - 1] : reach[reach.length - 1];
     // The line stops short of its end, which is the cursor's pixel: the
@@ -2316,15 +2311,16 @@ var SHEET_CORNER = 5;
 var SHEET_ABOVE_QUICKBAR = 48;
 function sheetCorner(wide)
 {
-    var x = viewRight - SHEET_CORNER * viewPixel;
-    var y = viewBottom - SHEET_CORNER * viewPixel;
+    var x = viewRight - SHEET_CORNER;
+    var y = viewBottom - SHEET_CORNER;
     if (inGame)
     {
+        // The quickbar's reach in its own stage's units, which are this one's
+        // where the two are scaled alike.
         var reach = Number(flash.external.ExternalInterface.call("GetValue", "GUI.QuickbarXMax"));
-        var viewLeft = STAGE_W - viewRight;
-        if (reach > (x - viewLeft - wide) / viewPixel)
+        if (reach > x - wide)
         {
-            y -= SHEET_ABOVE_QUICKBAR * viewPixel;
+            y -= SHEET_ABOVE_QUICKBAR;
         }
     }
     return {x: x, y: y};
@@ -2380,7 +2376,7 @@ function drawSheet(text)
     clip.hitTestDisable = true;
 }
 
-Stage.scaleMode = "showAll";
+stageAsTheGames();
 _root.onEnterFrame = function()
 {
     // Three times a second is enough to follow a turn; the plugin's view is

@@ -145,13 +145,21 @@ function draw(view)
         self.assertIn("TB_GetView", source)
 
     def test_the_script_knows_the_stage_the_shell_is_made_with(self) -> None:
-        # The movement preview takes the view's pixels to stage points by the
-        # stage's size, which in the game Stage.height does not give.
+        # The bar is made smaller on a view narrower than the stage the shell
+        # is made with, in the interface's units.
         source = movie.TURNORDER.script.read_text(encoding="utf-8")
-        width, height = movie.TURNORDER.stage
+        width, _ = movie.TURNORDER.stage
         self.assertIn(f"var STAGE_W = {width};", source)
-        self.assertIn(f"var STAGE_H = {height};", source)
-        self.assertIn("viewH / STAGE_H", source)
+        self.assertIn("viewRight / STAGE_W", source)
+
+    def test_the_stage_is_laid_out_as_the_games_movies_are(self) -> None:
+        # noScale (issue 129): a viewport's Scale, which Interface Upscaler
+        # sets on every movie, reaches the bar as it reaches the game's HUD.
+        # showAll anywhere would put the bar back at its size in pixels.
+        source = movie.TURNORDER.script.read_text(encoding="utf-8")
+        self.assertIn('Stage.scaleMode = "noScale";', source)
+        self.assertIn('Stage.align = "TL";', source)
+        self.assertNotIn('"showAll"', source)
 
     def test_the_tactics_boxs_names_are_held_to_the_compiled_movie(self) -> None:
         # Its calls to the plugin and the clips it makes are TurnBased_...,

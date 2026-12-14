@@ -4,6 +4,7 @@
 
 - **Translations (issue 127):** the mod's own words follow the game's language.
 - **Fight speed 1.5x (issue 128):** the Fight speed slider has 1.5x between 1x and 2x.
+- **Interface Upscaler (issue 129):** the portrait bar, the path's label and the character sheet grow with the game's interface when Interface Upscaler makes it larger.
 
 ## 0.4.0
 

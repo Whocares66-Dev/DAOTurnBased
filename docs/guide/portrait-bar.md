@@ -10,6 +10,8 @@ The portrait bar at the top of the screen shows everyone in the fight in the ord
 
 ![The portrait bar]({{ "/assets/img/portrait-bar.jpg" | relative_url }}){: .screenshot loading="lazy"}
 
+The bar keeps the same size at every resolution, as the game's own interface does. With [Interface Upscaler](https://www.nexusmods.com/dragonage/mods/7128), it grows by the same amount as the rest of the interface.
+
 ## Portraits
 
 - **Order**: left to right. The first portrait, larger, is the current turn.
