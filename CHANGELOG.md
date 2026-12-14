@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- **Translations (issue 127):** the mod's own words follow the game's language.
-- **Fight speed 1.5x (issue 128):** the Fight speed slider has 1.5x between 1x and 2x.
-- **Interface Upscaler (issue 129):** the portrait bar, the path's label and the character sheet grow with the game's interface when Interface Upscaler makes it larger.
+Requires [DAOLib 0.11.0](https://github.com/Whocares66-Dev/DAOLib/releases/tag/v0.11.0) or later with plugin API 2.
+
+- **Translations:** the mod's own words (the portrait bar's captions, the character sheet, the options) follow the game's language: Czech, English, French, German, Hungarian, Italian, Polish, Russian and Spanish.
+- **Fight speed 1.5x:** the Fight speed slider in Options, Game has 1.5x between 1x and 2x.
+- **Interface Upscaler:** the portrait bar, the path's length label and the character sheet grow with the rest of the interface when [Interface Upscaler](https://www.nexusmods.com/dragonage/mods/7128) makes it larger.
 
 ## 0.4.0
 
